@@ -1,0 +1,93 @@
+name: FinderStamp
+options:
+  bundleIdPrefix: com.finderstamp
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+  defaultConfig: Debug
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+
+targets:
+  FinderStampCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Sources/FinderStampCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.finderstamp.core
+        DEFINES_MODULE: YES
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - sdk: AppKit.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreText.framework
+      - sdk: ImageIO.framework
+      - sdk: QuickLookThumbnailing.framework
+      - sdk: UniformTypeIdentifiers.framework
+      - sdk: WebKit.framework
+
+  FinderStamp:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/FinderStampApp
+      - path: AppConfig/AppIcon.icns
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.finderstamp.app
+        INFOPLIST_FILE: AppConfig/Info.plist
+        CODE_SIGN_ENTITLEMENTS: AppConfig/FinderStamp.entitlements
+        CODE_SIGN_STYLE: Automatic
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+    dependencies:
+      - target: FinderStampCore
+        embed: true
+      - target: FinderStampFinderSync
+        embed: true
+        codeSign: true
+      - sdk: Carbon.framework
+
+  FinderStampFinderSync:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Extensions/FinderStampFinderSync
+        excludes:
+          - Info.plist
+          - FinderStampFinderSync.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.finderstamp.app.findersync
+        INFOPLIST_FILE: Extensions/FinderStampFinderSync/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Extensions/FinderStampFinderSync/FinderStampFinderSync.entitlements
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+          - "@executable_path/../../../../Frameworks"
+    dependencies:
+      - target: FinderStampCore
+        embed: false
+      - sdk: FinderSync.framework
+
+  FinderStampCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/FinderStampCoreTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: FinderStampCore

@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager & Local App Bundle
+.build/
+.swiftpm/
+build/
+
+# Xcode User Data & DerivedData
+*.xcuserdata
+xcuserdata/
+DerivedData/
+*.xcscmblueprint
+*.xccheckout
