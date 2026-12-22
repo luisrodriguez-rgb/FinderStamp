@@ -18,6 +18,7 @@
 		417706B8AA3B446E72C5E256 /* FinderStampCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9FCD39EB668DD0589AE5FD6F /* FinderStampCore.framework */; };
 		4675690C92E1D2CEACD79C9E /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CB3F5A7DC713AA0FE6E344F1 /* WebKit.framework */; };
 		46B8AF81CE5F71BD56B014B4 /* WindowDragHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFCFD5841B3CF25DD2962AC3 /* WindowDragHandle.swift */; };
+		59D2F76EADB9B957361AE0DA /* DataSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF497631809EB4FFE19986EA /* DataSafetyTests.swift */; };
 		5F7237EEA3C18D14821064FF /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC1D38117B08E3D36B483C6D /* CoreGraphics.framework */; };
 		6A68B04C906FB7D487B904DC /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = DD328038B6A74550A60FF6AE /* AppIcon.icns */; };
 		719B2F1A3C3CC1839481584B /* FinderStampCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9FCD39EB668DD0589AE5FD6F /* FinderStampCore.framework */; };
@@ -153,6 +154,7 @@
 		F1BADCB4707A12BBA532CFA8 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
 		F20869FDA55054E0FA32DEB4 /* FloatingPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPanelController.swift; sourceTree = "<group>"; };
 		FA0940C6F2047685E8050D32 /* StampStudioViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StampStudioViewModel.swift; sourceTree = "<group>"; };
+		FF497631809EB4FFE19986EA /* DataSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataSafetyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -269,6 +271,7 @@
 		97097B0FF077811D7528E39B /* FinderStampCoreTests */ = {
 			isa = PBXGroup;
 			children = (
+				FF497631809EB4FFE19986EA /* DataSafetyTests.swift */,
 				B58CB670615C59D7D5F39973 /* IconCompositorTests.swift */,
 			);
 			name = FinderStampCoreTests;
@@ -550,6 +553,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				59D2F76EADB9B957361AE0DA /* DataSafetyTests.swift in Sources */,
 				17D2F7F2D39BE66466944E0C /* IconCompositorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

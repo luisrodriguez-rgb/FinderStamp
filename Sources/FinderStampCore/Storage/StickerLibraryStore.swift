@@ -32,6 +32,31 @@ public struct PersistedLibraryState: Codable, Sendable {
     }
 }
 
+/// Lectura tolerante de `library.json`: conserva cada parte válida y descarta solo lo ilegible.
+private struct RecoverableLibraryState: Decodable {
+    let stickers: [StickerItem]
+    let configuration: StampConfiguration?
+    let lastUsedStickerID: UUID?
+
+    private struct Lossy<Value: Decodable>: Decodable {
+        let value: Value?
+        init(from decoder: Decoder) throws {
+            value = try? Value(from: decoder)
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case stickers, configuration, lastUsedStickerID
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        stickers = try container.decode([Lossy<StickerItem>].self, forKey: .stickers).compactMap(\.value)
+        configuration = try? container.decode(StampConfiguration.self, forKey: .configuration)
+        lastUsedStickerID = try? container.decode(UUID.self, forKey: .lastUsedStickerID)
+    }
+}
+
 /// Persistencia en `Application Support/FinderStamp` (Codable) + canal compartido App Group
 /// para comunicarse con la Finder Sync Extension.
 public final class StickerLibraryStore: Sendable {
@@ -79,17 +104,34 @@ public final class StickerLibraryStore: Sendable {
 
     public func loadState() -> PersistedLibraryState {
         ensureDirectoriesExist()
-        guard let data = try? Data(contentsOf: libraryFileURL),
-              let decoded = try? decoder.decode(PersistedLibraryState.self, from: data) else {
-            let defaults = PersistedLibraryState(
-                stickers: Self.defaultStickers(),
-                configuration: StampConfiguration(),
-                lastUsedStickerID: nil
-            )
-            try? saveState(defaults)
-            return defaults
+        let data = try? Data(contentsOf: libraryFileURL)
+        if let data, let decoded = try? decoder.decode(PersistedLibraryState.self, from: data) {
+            return decoded
         }
-        return decoded
+
+        // Nunca sobrescribimos una librería que no entendemos: primero se aparta una copia intacta.
+        if FileManager.default.fileExists(atPath: libraryFileURL.path) {
+            preserveUnreadableLibrary()
+        }
+
+        let recovered = data.flatMap { try? decoder.decode(RecoverableLibraryState.self, from: $0) }
+        let state = PersistedLibraryState(
+            stickers: recovered?.stickers ?? Self.defaultStickers(),
+            configuration: recovered?.configuration ?? StampConfiguration(),
+            lastUsedStickerID: recovered?.lastUsedStickerID
+        )
+        try? saveState(state)
+        return state
+    }
+
+    private func preserveUnreadableLibrary() {
+        let backupURL = baseDirectoryURL.appendingPathComponent("library-respaldo-\(UUID().uuidString).json")
+        do {
+            try FileManager.default.moveItem(at: libraryFileURL, to: backupURL)
+            NSLog("FinderStamp: library.json tenía datos no válidos; copia intacta en %@", backupURL.path)
+        } catch {
+            NSLog("FinderStamp: no se pudo respaldar library.json: %@", error.localizedDescription)
+        }
     }
 
     public func saveState(_ state: PersistedLibraryState) throws {
