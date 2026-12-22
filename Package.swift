@@ -57,6 +57,14 @@ let package = Package(
             swiftSettings: [
                 .swiftLanguageMode(.v6)
             ]
+        ),
+        .testTarget(
+            name: "FinderStampAppTests",
+            dependencies: ["FinderStampApp", "FinderStampCore"],
+            path: "Tests/FinderStampAppTests",
+            swiftSettings: [
+                .swiftLanguageMode(.v6)
+            ]
         )
     ]
 )

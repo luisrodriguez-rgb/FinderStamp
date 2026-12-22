@@ -195,27 +195,7 @@ public final class StampStudioViewModel {
                     let urls = try await self.selectionReader.readSelectedURLs()
                     guard !Task.isCancelled else { break }
 
-                    let newPaths = urls.map { $0.standardizedFileURL.path }
-                    guard newPaths != self.lastObservedFinderPaths else { continue }
-                    self.lastObservedFinderPaths = newPaths
-
-                    if urls.isEmpty,
-                       self.lastManualTargetLoadDate != nil,
-                       !self.selectedItems.isEmpty {
-                        continue
-                    }
-
-                    self.selectedItems = urls.map { FinderTargetItem(url: $0) }
-                    self.previewItemIndex = 0
-                    self.errorMessage = nil
-                    if urls.isEmpty {
-                        self.previewImage = nil
-                        self.statusMessage = nil
-                    } else {
-                        self.lastManualTargetLoadDate = nil
-                        self.statusMessage = "\(urls.count) elemento(s) seleccionado(s) en Finder."
-                        self.schedulePreviewRefresh(immediate: true)
-                    }
+                    self.applyObservedFinderSelection(urls)
                 } catch FinderSelectionError.automationPermissionDenied {
                     self.automationPermission = .denied
                     self.errorMessage = nil
@@ -223,6 +203,28 @@ public final class StampStudioViewModel {
                     // Ignora errores transitorios durante el sondeo en vivo
                 }
             }
+        }
+    }
+
+    /// Sigue la selección del Finder, salvo que haya un lote cargado a mano: ese solo cambia
+    /// cuando el usuario lo limpia o pide refrescar (`⌘R`).
+    func applyObservedFinderSelection(_ urls: [URL]) {
+        let newPaths = urls.map { $0.standardizedFileURL.path }
+        guard newPaths != lastObservedFinderPaths else { return }
+        lastObservedFinderPaths = newPaths
+
+        if lastManualTargetLoadDate != nil && !selectedItems.isEmpty { return }
+
+        selectedItems = urls.map { FinderTargetItem(url: $0) }
+        previewItemIndex = 0
+        errorMessage = nil
+        if urls.isEmpty {
+            previewImage = nil
+            statusMessage = nil
+        } else {
+            lastManualTargetLoadDate = nil
+            statusMessage = "\(urls.count) elemento(s) seleccionado(s) en Finder."
+            schedulePreviewRefresh(immediate: true)
         }
     }
 
@@ -248,11 +250,14 @@ public final class StampStudioViewModel {
     public func refreshFinderSelection() async {
         isReadingFinderSelection = true
         errorMessage = nil
+        let manualLoadBeforeReading = lastManualTargetLoadDate
         defer { isReadingFinderSelection = false }
 
         do {
             let items = try await selectionReader.readSelectedItems()
             automationPermission = .granted
+            // Si el usuario cargó un lote a mano mientras esperábamos al Finder, gana su lote.
+            guard lastManualTargetLoadDate == manualLoadBeforeReading else { return }
             lastObservedFinderPaths = items.map { $0.url.standardizedFileURL.path }
             lastManualTargetLoadDate = nil
             selectedItems = items
