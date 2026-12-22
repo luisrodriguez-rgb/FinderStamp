@@ -14,6 +14,7 @@ public enum IconCompositorError: LocalizedError, Sendable {
     case stickerImageDecodeFailed(URL)
     case workspaceSetIconFailed(URL)
     case workspaceRestoreIconFailed(URL)
+    case signedBundleNotSupported(URL)
 
     public var errorDescription: String? {
         switch self {
@@ -31,6 +32,8 @@ public enum IconCompositorError: LocalizedError, Sendable {
             "macOS no permitió asignar el ícono a '\(url.lastPathComponent)'. Verifica permisos de escritura."
         case .workspaceRestoreIconFailed(let url):
             "No se pudo restaurar el ícono original de '\(url.lastPathComponent)'."
+        case .signedBundleNotSupported(let url):
+            "'\(url.lastPathComponent)' es una app firmada: estamparla invalidaría su firma, así que no se modificó."
         }
     }
 }
@@ -131,6 +134,9 @@ public final class IconCompositor: Sendable {
     ) async throws {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             throw IconCompositorError.fileDoesNotExist(fileURL)
+        }
+        guard !Self.isSignedBundle(fileURL) else {
+            throw IconCompositorError.signedBundleNotSupported(fileURL)
         }
 
         let composedCGImage = try await composePreview(
@@ -667,6 +673,9 @@ public final class IconCompositor: Sendable {
             guard FileManager.default.fileExists(atPath: fileURL.path) else {
                 throw IconCompositorError.fileDoesNotExist(fileURL)
             }
+            guard !Self.isSignedBundle(fileURL) else {
+                throw IconCompositorError.signedBundleNotSupported(fileURL)
+            }
 
             let base = try await fetchBaseImage(
                 for: fileURL,
@@ -778,6 +787,14 @@ public final class IconCompositor: Sendable {
             throw IconCompositorError.unableToRenderFinalImage
         }
         return cgImage
+    }
+
+    /// Indica si es un bundle firmado (`.app`, `.framework`...). Añadirle un ícono invalida su firma.
+    /// Los paquetes de documentos (`.fcpbundle`, `.photoslibrary`) no van firmados y sí se pueden estampar.
+    static func isSignedBundle(_ url: URL) -> Bool {
+        ["Contents/_CodeSignature", "_CodeSignature", "Versions/Current/_CodeSignature"].contains {
+            FileManager.default.fileExists(atPath: url.appendingPathComponent($0).path)
+        }
     }
 
     /// Aplica o limpia el ícono personalizado de Finder serializando acceso al Resource Manager de `CarbonCore`.

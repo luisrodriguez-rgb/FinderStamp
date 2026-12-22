@@ -30,6 +30,8 @@ Cuando trabajas con decenas de clips `.mp4`, `.mov` o carpetas de entrega en el 
 </div>
 
 > **Diseño limpio:** al re-estampar un clip ya marcado, `IconCompositor` solicita explícitamente el fotograma original a QuickLook (`.thumbnail`) y en carpetas detecta `Icon\r` para **nunca apilar dos stickers uno encima del otro**.
+>
+> **Apps firmadas:** los bundles `.app` y `.framework` firmados no se estampan, porque un ícono personalizado invalida su firma.
 
 ---
 

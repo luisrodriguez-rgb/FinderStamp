@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import FinderStampCore
 
-@Suite("Seguridad de datos: librería")
+@Suite("Seguridad de datos: apps firmadas y librería")
 struct DataSafetyTests {
     private let root: URL
     private let store: StickerLibraryStore
@@ -28,6 +28,40 @@ struct DataSafetyTests {
             sharedContainerURL: root.appendingPathComponent("Group", isDirectory: true)
         )
         compositor = IconCompositor(store: store)
+    }
+
+    // MARK: - Apps firmadas
+
+    @Test("No estampa una app firmada y deja su firma válida")
+    func signedAppIsRejectedAndKeepsValidSignature() async throws {
+        defer { cleanUp() }
+        let app = root.appendingPathComponent("Demo.app", isDirectory: true)
+        let macOS = app.appendingPathComponent("Contents/MacOS", isDirectory: true)
+        try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(
+            at: URL(fileURLWithPath: "/usr/bin/true"),
+            to: macOS.appendingPathComponent("Demo")
+        )
+        let plist = ["CFBundleExecutable": "Demo", "CFBundleIdentifier": "test.demo", "CFBundlePackageType": "APPL"]
+        try PropertyListEncoder().encode(plist).write(to: app.appendingPathComponent("Contents/Info.plist"))
+        #expect(try codesign("--force", "--sign", "-", app.path) == 0)
+        #expect(try codesign("--verify", "--strict", app.path) == 0)
+
+        let summary = await compositor.stampBatch(fileURLs: [app], with: uploaded, configuration: config)
+        #expect(summary.failedCount == 1)
+        #expect(summary.results[0].errorDescription?.contains("firma") == true)
+        await #expect(throws: IconCompositorError.self) {
+            try await compositor.stamp(fileURL: app, with: uploaded, configuration: config)
+        }
+        #expect(try codesign("--verify", "--strict", app.path) == 0)
+    }
+
+    @Test("Los paquetes de documentos sin firma, como una librería de Final Cut, sí se estampan")
+    func unsignedPackageIsStillStamped() async throws {
+        defer { cleanUp() }
+        let library = try makeFolder("Boda.fcpbundle")
+        let summary = await compositor.stampBatch(fileURLs: [library], with: uploaded, configuration: config)
+        #expect(summary.allSucceeded)
     }
 
     // MARK: - Librería
@@ -96,5 +130,15 @@ struct DataSafetyTests {
         try FileManager.default.contentsOfDirectory(at: store.baseDirectoryURL, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("library-respaldo-") }
             .map { try String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    private func codesign(_ arguments: String...) throws -> Int32 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        process.arguments = arguments
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        return process.terminationStatus
     }
 }
