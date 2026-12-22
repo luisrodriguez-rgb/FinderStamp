@@ -73,6 +73,14 @@ FinderStamp incluye de fábrica **4 stickers vinilo RGBA** (con `sticker-subido.
 
 Además puedes crear nuevas **etiquetas de texto + color** al vuelo desde el botón de etiqueta (`BadgeCreatorSheet.swift`) o arrastrar archivos `.svg` (rasterizados una sola vez con `WKWebView` fuera de pantalla a PNG 1024×1024 transparente y guardados en `~/Library/Application Support/FinderStamp/Stickers/`).
 
+### Etiquetas nativas de Finder
+
+Al estampar un sticker de estado o una etiqueta de texto, FinderStamp añade también la **etiqueta de Finder** del mismo nombre y color (*Subido*, *Editando*, *Pendiente*, *Final 4K*...), para que puedas buscar y filtrar por estado desde el Finder o Spotlight.
+
+- Al cambiar de estado se reemplaza solo la etiqueta que puso FinderStamp; **las tuyas nunca se tocan**. `Restaurar` la quita y `Deshacer` recupera la anterior.
+- Las imágenes que importas no añaden etiqueta.
+- Se desactiva en el menú **`⋯` → Añadir etiqueta de Finder**.
+
 ---
 
 ## Atajos de teclado y controles sin fricción
@@ -86,7 +94,7 @@ Además puedes crear nuevas **etiquetas de texto + color** al vuelo desde el bot
 | **Botón `Deshacer`** | Revierte en 1 clic la última operación (estampar o restaurar) y devuelve el ícono exacto que había antes, incluso uno propio. Disponible hasta cerrar la app |
 | **`⌘⌫`** | Restaura el ícono o miniatura original de macOS (`setIcon(nil, ...)`) |
 | **`⌘R`** | Refresca manualmente la selección activa del Finder |
-| **Menú `⋯`** | Activa *"Cerrar ventana tras estampar"*, elige archivos manuales o revela la selección en Finder |
+| **Menú `⋯`** | Activa *"Cerrar ventana tras estampar"* o *"Añadir etiqueta de Finder"*, elige archivos manuales o revela la selección en Finder |
 | **`Esc` / `⌘Q`** | Cierra el panel flotante (`Esc`) o sale de la aplicación (`⌘Q`) |
 
 ---
@@ -164,6 +172,7 @@ FinderStamp/
 │   │   ├── Engine/IconCompositor.swift            # QuickLook + CoreGraphics 1024×1024 + CoreText + lotes
 │   │   ├── Engine/IconSnapshot.swift              # Copia exacta del ícono previo para Deshacer
 │   │   ├── Engine/SVGRasterizer.swift             # Rasterizador SVG -> PNG RGBA transparente (WebKit)
+│   │   ├── Finder/FinderTag.swift                 # Etiqueta nativa de Finder de cada estado
 │   │   └── Finder/FinderSelectionReader.swift     # Lectura segura de selección en Finder (NSAppleScript)
 │   └── FinderStampApp/
 │       ├── FinderStampApp.swift                   # MenuBarExtra + AppDelegate + apertura automática + ⌘⇧S

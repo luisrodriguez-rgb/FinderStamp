@@ -152,6 +152,7 @@ public struct StampStudioView: View {
             Menu {
                 Toggle("Estampar con 1 clic", isOn: $viewModel.singleClickStampsImmediately)
                 Toggle("Cerrar ventana tras estampar", isOn: $viewModel.closePanelAfterStamp)
+                Toggle("Añadir etiqueta de Finder", isOn: $viewModel.configuration.addFinderTag)
 
                 Divider()
 
