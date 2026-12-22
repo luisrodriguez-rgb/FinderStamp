@@ -63,6 +63,8 @@ public struct StampConfiguration: Codable, Hashable, Sendable {
     /// Si `true`, restaura el ícono base antes de leer la miniatura en carpetas/archivos ya estampados
     /// para evitar apilar dos stickers uno encima del otro.
     public var cleanExistingIconBeforeRestamp: Bool
+    /// Añade también la etiqueta nativa de Finder del sticker (`StickerItem.finderTag`).
+    public var addFinderTag: Bool
 
     public init(
         canvasSize: Int = 1024,
@@ -74,7 +76,8 @@ public struct StampConfiguration: Codable, Hashable, Sendable {
         offsetY: Double = 0.0,
         dropShadowEnabled: Bool = true,
         roundedThumbnailCorners: Bool = true,
-        cleanExistingIconBeforeRestamp: Bool = true
+        cleanExistingIconBeforeRestamp: Bool = true,
+        addFinderTag: Bool = true
     ) {
         self.canvasSize = canvasSize
         self.corner = corner
@@ -86,6 +89,7 @@ public struct StampConfiguration: Codable, Hashable, Sendable {
         self.dropShadowEnabled = dropShadowEnabled
         self.roundedThumbnailCorners = roundedThumbnailCorners
         self.cleanExistingIconBeforeRestamp = cleanExistingIconBeforeRestamp
+        self.addFinderTag = addFinderTag
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -99,6 +103,7 @@ public struct StampConfiguration: Codable, Hashable, Sendable {
         case dropShadowEnabled
         case roundedThumbnailCorners
         case cleanExistingIconBeforeRestamp
+        case addFinderTag
     }
 
     public init(from decoder: Decoder) throws {
@@ -113,6 +118,7 @@ public struct StampConfiguration: Codable, Hashable, Sendable {
         self.dropShadowEnabled = try container.decodeIfPresent(Bool.self, forKey: .dropShadowEnabled) ?? true
         self.roundedThumbnailCorners = try container.decodeIfPresent(Bool.self, forKey: .roundedThumbnailCorners) ?? true
         self.cleanExistingIconBeforeRestamp = try container.decodeIfPresent(Bool.self, forKey: .cleanExistingIconBeforeRestamp) ?? true
+        self.addFinderTag = try container.decodeIfPresent(Bool.self, forKey: .addFinderTag) ?? true
     }
 }
 

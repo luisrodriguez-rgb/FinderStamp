@@ -29,7 +29,7 @@ public enum IconCompositorError: LocalizedError, Sendable {
         case .stickerImageDecodeFailed(let url):
             "No se pudo decodificar la imagen del sticker: \(url.lastPathComponent)."
         case .workspaceSetIconFailed(let url):
-            "macOS no permitió asignar el ícono a '\(url.lastPathComponent)'. Verifica permisos de escritura."
+            "macOS no permitió asignar el ícono o la etiqueta a '\(url.lastPathComponent)'. Verifica permisos de escritura."
         case .workspaceRestoreIconFailed(let url):
             "No se pudo restaurar el ícono original de '\(url.lastPathComponent)'."
         case .signedBundleNotSupported(let url):
@@ -148,6 +148,7 @@ public final class IconCompositor: Sendable {
         guard await Self.applyWorkspaceIconAsync(
             composedCGImage,
             to: fileURL,
+            tag: configuration.addFinderTag ? sticker.finderTag : nil,
             clearFirst: configuration.cleanExistingIconBeforeRestamp
         ) != nil else {
             throw IconCompositorError.workspaceSetIconFailed(fileURL)
@@ -166,7 +167,7 @@ public final class IconCompositor: Sendable {
             throw IconCompositorError.fileDoesNotExist(fileURL)
         }
 
-        let cleared = Self.clearWorkspaceIconSync(forPath: fileURL.path)
+        let cleared = Self.clearWorkspaceIconSync(for: fileURL)
         guard cleared else {
             throw IconCompositorError.workspaceRestoreIconFailed(fileURL)
         }
@@ -225,6 +226,7 @@ public final class IconCompositor: Sendable {
                         fileURL: url,
                         overlay: preRenderedOverlay,
                         isBadgeOverlay: sticker.isBadge,
+                        finderTag: configuration.addFinderTag ? sticker.finderTag : nil,
                         previousBadgeID: previousBadges[url.standardizedFileURL.path],
                         configuration: configuration
                     )
@@ -702,6 +704,7 @@ public final class IconCompositor: Sendable {
         fileURL: URL,
         overlay: CGImage,
         isBadgeOverlay: Bool,
+        finderTag: FinderTag?,
         previousBadgeID: String?,
         configuration: StampConfiguration
     ) async -> StampFileResult {
@@ -730,6 +733,7 @@ public final class IconCompositor: Sendable {
             guard var previous = await Self.applyWorkspaceIconAsync(
                 composed,
                 to: fileURL,
+                tag: finderTag,
                 clearFirst: configuration.cleanExistingIconBeforeRestamp
             ) else {
                 throw IconCompositorError.workspaceSetIconFailed(fileURL)
@@ -838,6 +842,7 @@ public final class IconCompositor: Sendable {
     private static func applyWorkspaceIconAsync(
         _ cgImage: CGImage?,
         to url: URL,
+        tag: FinderTag? = nil,
         clearFirst: Bool = false
     ) async -> IconSnapshot? {
         await withCheckedContinuation { continuation in
@@ -852,15 +857,26 @@ public final class IconCompositor: Sendable {
                 }
                 let iconImage = cgImage.map { Self.makeRetinaNSImage(from: $0) }
                 let ok = NSWorkspace.shared.setIcon(iconImage, forFile: path, options: [])
+                    && applyStatusTag(tag, to: url)
                 if !ok { _ = previous.restore() }
                 continuation.resume(returning: ok ? previous : nil)
             }
         }
     }
 
-    private static func clearWorkspaceIconSync(forPath path: String) -> Bool {
+    private static func clearWorkspaceIconSync(for url: URL) -> Bool {
         workspaceIconQueue.sync {
-            NSWorkspace.shared.setIcon(nil, forFile: path, options: [])
+            NSWorkspace.shared.setIcon(nil, forFile: url.path, options: []) && applyStatusTag(nil, to: url)
+        }
+    }
+
+    private static func applyStatusTag(_ tag: FinderTag?, to url: URL) -> Bool {
+        do {
+            try FinderStatusTag.apply(tag, to: url)
+            return true
+        } catch {
+            NSLog("FinderStamp: no se pudo etiquetar %@: %@", url.lastPathComponent, error.localizedDescription)
+            return false
         }
     }
 

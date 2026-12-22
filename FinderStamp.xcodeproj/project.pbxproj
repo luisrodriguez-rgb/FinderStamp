@@ -19,12 +19,14 @@
 		417706B8AA3B446E72C5E256 /* FinderStampCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9FCD39EB668DD0589AE5FD6F /* FinderStampCore.framework */; };
 		4675690C92E1D2CEACD79C9E /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CB3F5A7DC713AA0FE6E344F1 /* WebKit.framework */; };
 		46B8AF81CE5F71BD56B014B4 /* WindowDragHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFCFD5841B3CF25DD2962AC3 /* WindowDragHandle.swift */; };
+		4E9BEB8ACFF5F3D53EB52F9E /* FinderTagTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4486054D1FBA338255DA38BB /* FinderTagTests.swift */; };
 		59D2F76EADB9B957361AE0DA /* DataSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF497631809EB4FFE19986EA /* DataSafetyTests.swift */; };
 		5F7237EEA3C18D14821064FF /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC1D38117B08E3D36B483C6D /* CoreGraphics.framework */; };
 		6A68B04C906FB7D487B904DC /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = DD328038B6A74550A60FF6AE /* AppIcon.icns */; };
 		719B2F1A3C3CC1839481584B /* FinderStampCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9FCD39EB668DD0589AE5FD6F /* FinderStampCore.framework */; };
 		73268A615D398BC4C254AA20 /* FinderStampApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED120BC59EDB426BFB3C818C /* FinderStampApp.swift */; };
 		74AB3E37BE997F15D9E8CB45 /* PreviewCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23766EC8D268F5A249E0D54E /* PreviewCardView.swift */; };
+		8478AFBB44A3EAB29C76F0ED /* FinderTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DE3169D2B89F4050EE668F /* FinderTag.swift */; };
 		895E7E059228655406210BD5 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4DB5410311B68388D4DA9DE9 /* Carbon.framework */; };
 		8D92A981D66C3541D14D5B6A /* sticker-subido.png in Resources */ = {isa = PBXBuildFile; fileRef = D38469D059651A526027F22D /* sticker-subido.png */; };
 		9602FC5CD7050354465B7456 /* FileDropHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E234A01AB8A016C8304AE2A /* FileDropHelper.swift */; };
@@ -125,6 +127,7 @@
 		3C768650BAC443E724CEC7CE /* IconCompositor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconCompositor.swift; sourceTree = "<group>"; };
 		3E234A01AB8A016C8304AE2A /* FileDropHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDropHelper.swift; sourceTree = "<group>"; };
 		421002E1BC4FDA6B084F9113 /* BadgeCreatorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgeCreatorSheet.swift; sourceTree = "<group>"; };
+		4486054D1FBA338255DA38BB /* FinderTagTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderTagTests.swift; sourceTree = "<group>"; };
 		4BE06C2AFCF9D3596AE15D1B /* sticker-editando.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sticker-editando.png"; sourceTree = "<group>"; };
 		4D3ED08C0F342B7447C91C23 /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
 		4DB5410311B68388D4DA9DE9 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
@@ -138,6 +141,7 @@
 		7CE0076FD0C58AFD9FD27DD2 /* FinderSelectionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderSelectionReader.swift; sourceTree = "<group>"; };
 		857E2987134C463E05EC05F8 /* FinderSync.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FinderSync.framework; path = System/Library/Frameworks/FinderSync.framework; sourceTree = SDKROOT; };
 		8C1A34451FC9C31F5152023F /* GlobalHotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalHotkeyManager.swift; sourceTree = "<group>"; };
+		95DE3169D2B89F4050EE668F /* FinderTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderTag.swift; sourceTree = "<group>"; };
 		994FAE69469EEFE5E18D1BBB /* AppGroupConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupConfig.swift; sourceTree = "<group>"; };
 		9FCD39EB668DD0589AE5FD6F /* FinderStampCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = FinderStampCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A9C07574C8FC150153BF3444 /* FinderSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderSync.swift; sourceTree = "<group>"; };
@@ -250,6 +254,7 @@
 			isa = PBXGroup;
 			children = (
 				7CE0076FD0C58AFD9FD27DD2 /* FinderSelectionReader.swift */,
+				95DE3169D2B89F4050EE668F /* FinderTag.swift */,
 			);
 			path = Finder;
 			sourceTree = "<group>";
@@ -274,6 +279,7 @@
 			isa = PBXGroup;
 			children = (
 				FF497631809EB4FFE19986EA /* DataSafetyTests.swift */,
+				4486054D1FBA338255DA38BB /* FinderTagTests.swift */,
 				B58CB670615C59D7D5F39973 /* IconCompositorTests.swift */,
 			);
 			name = FinderStampCoreTests;
@@ -557,6 +563,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				59D2F76EADB9B957361AE0DA /* DataSafetyTests.swift in Sources */,
+				4E9BEB8ACFF5F3D53EB52F9E /* FinderTagTests.swift in Sources */,
 				17D2F7F2D39BE66466944E0C /* IconCompositorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -567,6 +574,7 @@
 			files = (
 				D8570AAC42B4BE360FAFB8DF /* AppGroupConfig.swift in Sources */,
 				BF4B3E46C8C7C7BD6793A9BE /* FinderSelectionReader.swift in Sources */,
+				8478AFBB44A3EAB29C76F0ED /* FinderTag.swift in Sources */,
 				E63D768A142D8D73C0F72000 /* IconCompositor.swift in Sources */,
 				3487880DB19FC785D8813249 /* IconSnapshot.swift in Sources */,
 				D8A9A46C1B7EC466A1BEE437 /* SVGRasterizer.swift in Sources */,
