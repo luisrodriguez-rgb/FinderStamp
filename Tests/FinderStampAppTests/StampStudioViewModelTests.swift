@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import FinderStampApp
 
-@Suite("StampStudioViewModel: lote manual")
+@Suite("StampStudioViewModel: lote manual y concurrencia")
 @MainActor
 struct StampStudioViewModelTests {
     private let root: URL
@@ -47,5 +47,38 @@ struct StampStudioViewModelTests {
         viewModel.clearTargetItems()
         viewModel.applyObservedFinderSelection([files[2]])
         #expect(names == ["C.txt"])
+    }
+
+    @Test("Un segundo lote se rechaza mientras hay otro en curso")
+    func overlappingBatchIsRejected() async throws {
+        defer { cleanUp() }
+        viewModel.setTargetURLs(files, sourceLabel: "manual")
+        let uploaded = try label("Subido")
+        let pending = try label("Pendiente")
+
+        let first = Task { await viewModel.stampImmediately(uploaded) }
+        while !viewModel.isProcessingBatch { await Task.yield() }
+        #expect(await viewModel.stampImmediately(pending) == false)
+        await viewModel.restoreOriginalForBatch()
+
+        #expect(await first.value)
+        #expect(viewModel.selectedSticker?.id == uploaded.id)
+        #expect(store.loadDynamicBadges().count == 3)
+        #expect(Set(store.loadDynamicBadges().values) == ["uploaded"])
+    }
+
+    @Test("Una solicitud del menú de Finder espera al lote en curso en lugar de perderse")
+    func finderHandoffWaitsForRunningBatch() async throws {
+        defer { cleanUp() }
+        viewModel.setTargetURLs([files[0], files[1]], sourceLabel: "manual")
+        let uploaded = try label("Subido")
+        let first = Task { await viewModel.stampImmediately(uploaded) }
+        while !viewModel.isProcessingBatch { await Task.yield() }
+
+        await viewModel.handleFinderSyncHandoff(
+            SelectionHandoff(action: .applyLastSticker, filePaths: [files[2].path])
+        )
+        #expect(await first.value)
+        #expect(store.loadDynamicBadges().count == 3)
     }
 }

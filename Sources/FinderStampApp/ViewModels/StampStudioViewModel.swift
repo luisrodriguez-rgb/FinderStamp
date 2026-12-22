@@ -388,6 +388,10 @@ public final class StampStudioViewModel {
 
     /// Procesa una solicitud proveniente de la Finder Sync Extension (vía App Group + URL Scheme).
     public func handleFinderSyncHandoff(_ handoff: SelectionHandoff) async {
+        // Espera al lote en curso para no perder la solicitud ni mezclar ambos.
+        while isProcessingBatch {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
         setTargetURLs(handoff.urls, sourceLabel: "menú contextual del Finder")
         switch handoff.action {
         case .openSelector:
@@ -424,6 +428,7 @@ public final class StampStudioViewModel {
     /// Selecciona el sticker y lo estampa inmediatamente sobre el lote actual (doble clic).
     @discardableResult
     public func stampImmediately(_ sticker: StickerItem) async -> Bool {
+        guard !isProcessingBatch else { return false }
         selectSticker(sticker)
         return await applySelectedStickerToBatch()
     }
@@ -512,7 +517,7 @@ public final class StampStudioViewModel {
 
     @discardableResult
     public func applySelectedStickerToBatch() async -> Bool {
-        guard let sticker = selectedSticker, !selectedItems.isEmpty else { return false }
+        guard canApply, let sticker = selectedSticker else { return false }
         isProcessingBatch = true
         errorMessage = nil
         batchProgress = BatchProgress(completed: 0, total: selectedItems.count, currentFileName: "")
@@ -577,7 +582,7 @@ public final class StampStudioViewModel {
     }
 
     public func restoreOriginalForBatch() async {
-        guard !selectedItems.isEmpty else { return }
+        guard canRestore else { return }
         isProcessingBatch = true
         errorMessage = nil
         batchProgress = BatchProgress(completed: 0, total: selectedItems.count, currentFileName: "")
