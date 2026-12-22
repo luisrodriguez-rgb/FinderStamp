@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import FinderStampApp
 
-@Suite("StampStudioViewModel: lote manual y concurrencia")
+@Suite("StampStudioViewModel: lote manual, concurrencia y deshacer")
 @MainActor
 struct StampStudioViewModelTests {
     private let root: URL
@@ -80,5 +80,23 @@ struct StampStudioViewModelTests {
         )
         #expect(await first.value)
         #expect(store.loadDynamicBadges().count == 3)
+    }
+
+    @Test("Deshacer revierte la última operación y luego deja de ofrecerse")
+    func undoRevertsLastOperation() async throws {
+        defer { cleanUp() }
+        viewModel.setTargetURLs([files[0]], sourceLabel: "manual")
+        #expect(!viewModel.canUndo)
+        #expect(await viewModel.stampImmediately(try label("Subido")))
+        #expect(await viewModel.stampImmediately(try label("Pendiente")))
+
+        await viewModel.undoLastOperation()
+        #expect(Set(store.loadDynamicBadges().values) == ["uploaded"])
+        #expect(!viewModel.canUndo)
+
+        await viewModel.restoreOriginalForBatch()
+        #expect(store.loadDynamicBadges().isEmpty)
+        await viewModel.undoLastOperation()
+        #expect(Set(store.loadDynamicBadges().values) == ["uploaded"])
     }
 }

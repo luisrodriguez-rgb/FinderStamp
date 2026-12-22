@@ -83,7 +83,7 @@ Además puedes crear nuevas **etiquetas de texto + color** al vuelo desde el bot
 | **Doble clic** en un sticker | Selecciona y estampa inmediatamente sobre todo el lote actual |
 | **`⌘1` – `⌘6`** | Selecciona al instante cualquiera de los 6 primeros stickers visibles |
 | **`↩` (Enter)** | Estampa el sticker seleccionado en todos los archivos/carpetas |
-| **Botón `Deshacer`** | Revierte en 1 clic el último lote que acabas de estampar |
+| **Botón `Deshacer`** | Revierte en 1 clic la última operación (estampar o restaurar) y devuelve el ícono exacto que había antes, incluso uno propio. Disponible hasta cerrar la app |
 | **`⌘⌫`** | Restaura el ícono o miniatura original de macOS (`setIcon(nil, ...)`) |
 | **`⌘R`** | Refresca manualmente la selección activa del Finder |
 | **Menú `⋯`** | Activa *"Cerrar ventana tras estampar"*, elige archivos manuales o revela la selección en Finder |
@@ -162,6 +162,7 @@ FinderStamp/
 │   │   ├── Storage/AppGroupConfig.swift           # App Group compartido + URL scheme + notificaciones
 │   │   ├── Storage/StickerLibraryStore.swift      # Persistencia Application Support + resolución de bundle
 │   │   ├── Engine/IconCompositor.swift            # QuickLook + CoreGraphics 1024×1024 + CoreText + lotes
+│   │   ├── Engine/IconSnapshot.swift              # Copia exacta del ícono previo para Deshacer
 │   │   ├── Engine/SVGRasterizer.swift             # Rasterizador SVG -> PNG RGBA transparente (WebKit)
 │   │   └── Finder/FinderSelectionReader.swift     # Lectura segura de selección en Finder (NSAppleScript)
 │   └── FinderStampApp/

@@ -46,7 +46,9 @@ public final class StampStudioViewModel {
     public var batchProgress: BatchProgress?
     public var statusMessage: String?
     public var errorMessage: String?
-    public var lastStampedURLs: [URL] = []
+    /// Íconos previos a la última operación; permiten deshacerla con exactitud.
+    private var undoSnapshots: [IconSnapshot] = []
+    public var canUndo: Bool { !undoSnapshots.isEmpty && !isProcessingBatch }
 
     // MARK: - UX Preferences, Permissions & Live Sync
     public var closePanelAfterStamp: Bool {
@@ -537,10 +539,7 @@ public final class StampStudioViewModel {
             }
         }
 
-        let stampedURLs = summary.results.filter(\.succeeded).map(\.url)
-        if !stampedURLs.isEmpty {
-            lastStampedURLs = stampedURLs
-        }
+        recordUndo(from: summary)
 
         if summary.allSucceeded {
             let elapsed = String(format: "%.2f", summary.duration)
@@ -553,27 +552,35 @@ public final class StampStudioViewModel {
         return summary.allSucceeded
     }
 
-    /// Revierte el último lote estampado en 1 clic.
-    public func undoLastStamp() async {
-        guard !lastStampedURLs.isEmpty, !isProcessingBatch else { return }
-        let urlsToRestore = lastStampedURLs
+    private func recordUndo(from summary: BatchStampSummary) {
+        let snapshots = summary.results.compactMap(\.previousIcon)
+        if !snapshots.isEmpty {
+            undoSnapshots = snapshots
+        }
+    }
+
+    /// Revierte la última operación (estampar o restaurar) devolviendo los íconos que había antes.
+    public func undoLastOperation() async {
+        guard canUndo else { return }
+        let snapshots = undoSnapshots
         isProcessingBatch = true
         errorMessage = nil
-        batchProgress = BatchProgress(completed: 0, total: urlsToRestore.count, currentFileName: "")
+        batchProgress = BatchProgress(completed: 0, total: snapshots.count, currentFileName: "")
         defer {
             isProcessingBatch = false
             batchProgress = nil
         }
 
-        let summary = await compositor.restoreBatch(fileURLs: urlsToRestore) { [weak self] progress in
+        let summary = await compositor.undoBatch(snapshots) { [weak self] progress in
             Task { @MainActor in
                 self?.batchProgress = progress
             }
         }
 
-        lastStampedURLs = []
+        // Conserva solo lo que no se pudo revertir, para poder reintentarlo.
+        undoSnapshots = zip(snapshots, summary.results).filter { !$0.1.succeeded }.map(\.0)
         if summary.allSucceeded {
-            statusMessage = "Se deshizo el estampado en \(summary.succeededCount) elemento(s)."
+            statusMessage = "Se deshizo el último cambio en \(summary.succeededCount) elemento(s)."
             schedulePreviewRefresh(immediate: true)
         } else {
             let firstError = summary.results.first(where: { !$0.succeeded })?.errorDescription ?? ""
@@ -598,8 +605,7 @@ public final class StampStudioViewModel {
             }
         }
 
-        let restoredSet = Set(summary.results.filter(\.succeeded).map(\.url.standardizedFileURL.path))
-        lastStampedURLs.removeAll { restoredSet.contains($0.standardizedFileURL.path) }
+        recordUndo(from: summary)
 
         if summary.allSucceeded {
             statusMessage = "Ícono original restaurado en \(summary.succeededCount) elemento(s)."

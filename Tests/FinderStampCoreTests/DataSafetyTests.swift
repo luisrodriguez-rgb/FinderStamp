@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import FinderStampCore
 
-@Suite("Seguridad de datos: apps firmadas y librería")
+@Suite("Seguridad de datos: deshacer, apps firmadas y librería")
 struct DataSafetyTests {
     private let root: URL
     private let store: StickerLibraryStore
@@ -28,6 +28,75 @@ struct DataSafetyTests {
             sharedContainerURL: root.appendingPathComponent("Group", isDirectory: true)
         )
         compositor = IconCompositor(store: store)
+    }
+
+    // MARK: - Deshacer
+
+    @Test("Deshacer devuelve el ícono propio de una carpeta, tanto tras estampar como tras restaurar")
+    func undoRecoversCustomFolderIcon() async throws {
+        defer { cleanUp() }
+        let folder = try makeFolder("Proyecto")
+        #expect(NSWorkspace.shared.setIcon(NSImage(size: NSSize(width: 64, height: 64), flipped: false) {
+            NSColor.red.setFill()
+            $0.fill()
+            return true
+        }, forFile: folder.path, options: []))
+        let iconFile = folder.appendingPathComponent("Icon\r")
+        let original = try #require(attribute("com.apple.ResourceFork", of: iconFile))
+        let originalInfo = attribute("com.apple.FinderInfo", of: folder)
+
+        let stamped = await compositor.stampBatch(fileURLs: [folder], with: uploaded, configuration: config)
+        #expect(attribute("com.apple.ResourceFork", of: iconFile) != original)
+        #expect(await compositor.undoBatch(stamped.results.compactMap(\.previousIcon)).allSucceeded)
+        #expect(attribute("com.apple.ResourceFork", of: iconFile) == original)
+        #expect(attribute("com.apple.FinderInfo", of: folder) == originalInfo)
+
+        let restored = await compositor.restoreBatch(fileURLs: [folder])
+        #expect(!FileManager.default.fileExists(atPath: iconFile.path))
+        #expect(await compositor.undoBatch(restored.results.compactMap(\.previousIcon)).allSucceeded)
+        #expect(attribute("com.apple.ResourceFork", of: iconFile) == original)
+        #expect(attribute("com.apple.FinderInfo", of: folder) == originalInfo)
+    }
+
+    @Test("Deshacer un segundo sticker vuelve al primero, con su badge")
+    func undoReturnsToPreviousSticker() async throws {
+        defer { cleanUp() }
+        let file = try makeFile("clip.txt")
+        _ = await compositor.stampBatch(fileURLs: [file], with: uploaded, configuration: config)
+        let first = try #require(attribute("com.apple.ResourceFork", of: file))
+        let firstInfo = attribute("com.apple.FinderInfo", of: file)
+
+        let second = await compositor.stampBatch(fileURLs: [file], with: editing, configuration: config)
+        #expect(store.loadDynamicBadges()[file.standardizedFileURL.path] == "editing")
+        #expect(await compositor.undoBatch(second.results.compactMap(\.previousIcon)).allSucceeded)
+
+        #expect(attribute("com.apple.ResourceFork", of: file) == first)
+        #expect(attribute("com.apple.FinderInfo", of: file) == firstInfo)
+        #expect(store.loadDynamicBadges()[file.standardizedFileURL.path] == "uploaded")
+    }
+
+    @Test("Deshacer sobre un archivo sin ícono previo lo deja sin ícono y sin badge")
+    func undoOnPlainFileRemovesIcon() async throws {
+        defer { cleanUp() }
+        let file = try makeFile("clip.txt")
+        let stamped = await compositor.stampBatch(fileURLs: [file], with: uploaded, configuration: config)
+        #expect(attribute("com.apple.FinderInfo", of: file) != nil)
+
+        #expect(await compositor.undoBatch(stamped.results.compactMap(\.previousIcon)).allSucceeded)
+        #expect(attribute("com.apple.FinderInfo", of: file) == nil)
+        #expect(store.loadDynamicBadges().isEmpty)
+    }
+
+    @Test("Deshacer informa el fallo si el archivo ya no existe y revierte el resto")
+    func undoReportsMissingFile() async throws {
+        defer { cleanUp() }
+        let files = [try makeFile("a.txt"), try makeFile("b.txt")]
+        let stamped = await compositor.stampBatch(fileURLs: files, with: uploaded, configuration: config)
+        try FileManager.default.removeItem(at: files[0])
+
+        let undone = await compositor.undoBatch(stamped.results.compactMap(\.previousIcon))
+        #expect(undone.results.map(\.succeeded) == [false, true])
+        #expect(undone.results[0].errorDescription?.contains("a.txt") == true)
     }
 
     // MARK: - Apps firmadas
@@ -130,6 +199,14 @@ struct DataSafetyTests {
         try FileManager.default.contentsOfDirectory(at: store.baseDirectoryURL, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("library-respaldo-") }
             .map { try String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    private func attribute(_ name: String, of url: URL) -> Data? {
+        let size = getxattr(url.path, name, nil, 0, 0, 0)
+        guard size > 0 else { return nil }
+        var data = Data(count: size)
+        let read = data.withUnsafeMutableBytes { getxattr(url.path, name, $0.baseAddress, size, 0, 0) }
+        return read == size ? data : nil
     }
 
     private func codesign(_ arguments: String...) throws -> Int32 {

@@ -554,6 +554,21 @@ public struct StampStudioView: View {
 
     // MARK: - Clean Footer
 
+    @ViewBuilder
+    private var undoButton: some View {
+        if viewModel.canUndo {
+            Button("Deshacer") {
+                Task { await viewModel.undoLastOperation() }
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(StampStudioTheme.elevatedSurface, in: Capsule())
+            .buttonStyle(.plain)
+        }
+    }
+
     private var footerActions: some View {
         VStack(spacing: 8) {
             if let progress = viewModel.batchProgress, viewModel.isProcessingBatch {
@@ -580,7 +595,9 @@ public struct StampStudioView: View {
                         .font(.caption2)
                         .foregroundStyle(.red.opacity(0.95))
                         .lineLimit(2)
+                        .help(error)
                     Spacer()
+                    undoButton
                 }
             } else if let status = viewModel.statusMessage {
                 HStack(spacing: 6) {
@@ -591,17 +608,7 @@ public struct StampStudioView: View {
                         .foregroundStyle(.white.opacity(0.75))
                         .lineLimit(1)
                     Spacer()
-                    if !viewModel.lastStampedURLs.isEmpty {
-                        Button("Deshacer") {
-                            Task { await viewModel.undoLastStamp() }
-                        }
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(StampStudioTheme.elevatedSurface, in: Capsule())
-                        .buttonStyle(.plain)
-                    }
+                    undoButton
                 }
             }
 

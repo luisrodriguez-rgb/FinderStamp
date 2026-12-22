@@ -145,12 +145,11 @@ public final class IconCompositor: Sendable {
             configuration: configuration
         )
 
-        let applied = await Self.applyWorkspaceIconAsync(
+        guard await Self.applyWorkspaceIconAsync(
             composedCGImage,
-            forPath: fileURL.path,
+            to: fileURL,
             clearFirst: configuration.cleanExistingIconBeforeRestamp
-        )
-        guard applied else {
+        ) != nil else {
             throw IconCompositorError.workspaceSetIconFailed(fileURL)
         }
 
@@ -208,6 +207,7 @@ public final class IconCompositor: Sendable {
         }
 
         let concurrency = max(1, min(maxConcurrency, fileURLs.count))
+        let previousBadges = store.loadDynamicBadges()
         var resultsByIndex = Array<StampFileResult?>(repeating: nil, count: fileURLs.count)
         var completedCount = 0
 
@@ -225,7 +225,7 @@ public final class IconCompositor: Sendable {
                         fileURL: url,
                         overlay: preRenderedOverlay,
                         isBadgeOverlay: sticker.isBadge,
-                        finderSyncBadgeID: sticker.finderSyncBadgeID,
+                        previousBadgeID: previousBadges[url.standardizedFileURL.path],
                         configuration: configuration
                     )
                     return (index, result)
@@ -275,6 +275,7 @@ public final class IconCompositor: Sendable {
         }
 
         let concurrency = max(1, min(maxConcurrency, fileURLs.count))
+        let previousBadges = store.loadDynamicBadges()
         var resultsByIndex = Array<StampFileResult?>(repeating: nil, count: fileURLs.count)
         var completedCount = 0
 
@@ -289,11 +290,11 @@ public final class IconCompositor: Sendable {
 
                 group.addTask {
                     do {
-                        let cleared = await Self.applyWorkspaceIconAsync(nil, forPath: url.path, clearFirst: false)
-                        guard cleared else {
+                        guard var previous = await Self.applyWorkspaceIconAsync(nil, to: url) else {
                             throw IconCompositorError.workspaceRestoreIconFailed(url)
                         }
-                        return (index, StampFileResult(url: url, succeeded: true))
+                        previous.previousBadgeID = previousBadges[url.standardizedFileURL.path]
+                        return (index, StampFileResult(url: url, succeeded: true, previousIcon: previous))
                     } catch {
                         return (
                             index,
@@ -333,6 +334,41 @@ public final class IconCompositor: Sendable {
             results: resultsByIndex.compactMap { $0 },
             duration: Date().timeIntervalSince(start)
         )
+    }
+
+    /// Revierte una operación anterior devolviendo a cada elemento el ícono y badge exactos que tenía.
+    public func undoBatch(
+        _ snapshots: [IconSnapshot],
+        onProgress: (@Sendable (BatchProgress) -> Void)? = nil
+    ) async -> BatchStampSummary {
+        let start = Date()
+        var results: [StampFileResult] = []
+
+        for snapshot in snapshots {
+            let url = snapshot.url
+            let restored = await withCheckedContinuation { continuation in
+                Self.workspaceIconQueue.async { continuation.resume(returning: snapshot.restore()) }
+            }
+            if restored {
+                store.setDynamicBadge(snapshot.previousBadgeID, for: [url])
+            }
+            let error: IconCompositorError? = if restored {
+                nil
+            } else if FileManager.default.fileExists(atPath: url.path) {
+                .workspaceRestoreIconFailed(url)
+            } else {
+                .fileDoesNotExist(url)
+            }
+            results.append(
+                StampFileResult(url: url, succeeded: restored, errorDescription: error?.localizedDescription)
+            )
+            onProgress?(
+                BatchProgress(completed: results.count, total: snapshots.count, currentFileName: url.lastPathComponent)
+            )
+        }
+
+        notifyFinderSyncBadgesChanged()
+        return BatchStampSummary(results: results, duration: Date().timeIntervalSince(start))
     }
 
     // MARK: - CoreGraphics Compositing Engine (Testable & Pure)
@@ -666,7 +702,7 @@ public final class IconCompositor: Sendable {
         fileURL: URL,
         overlay: CGImage,
         isBadgeOverlay: Bool,
-        finderSyncBadgeID: String?,
+        previousBadgeID: String?,
         configuration: StampConfiguration
     ) async -> StampFileResult {
         do {
@@ -691,16 +727,16 @@ public final class IconCompositor: Sendable {
                 configuration: configuration
             )
 
-            let applied = await Self.applyWorkspaceIconAsync(
+            guard var previous = await Self.applyWorkspaceIconAsync(
                 composed,
-                forPath: fileURL.path,
+                to: fileURL,
                 clearFirst: configuration.cleanExistingIconBeforeRestamp
-            )
-            guard applied else {
+            ) else {
                 throw IconCompositorError.workspaceSetIconFailed(fileURL)
             }
+            previous.previousBadgeID = previousBadgeID
 
-            return StampFileResult(url: fileURL, succeeded: true)
+            return StampFileResult(url: fileURL, succeeded: true, previousIcon: previous)
         } catch {
             return StampFileResult(
                 url: fileURL,
@@ -798,19 +834,26 @@ public final class IconCompositor: Sendable {
     }
 
     /// Aplica o limpia el ícono personalizado de Finder serializando acceso al Resource Manager de `CarbonCore`.
+    /// Devuelve el estado anterior para poder deshacer, o `nil` si falló (dejando el ícono previo intacto).
     private static func applyWorkspaceIconAsync(
         _ cgImage: CGImage?,
-        forPath path: String,
+        to url: URL,
         clearFirst: Bool = false
-    ) async -> Bool {
+    ) async -> IconSnapshot? {
         await withCheckedContinuation { continuation in
             workspaceIconQueue.async {
+                guard let previous = try? IconSnapshot.capture(for: url) else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let path = url.path
                 if clearFirst && cgImage != nil {
                     _ = NSWorkspace.shared.setIcon(nil, forFile: path, options: [])
                 }
                 let iconImage = cgImage.map { Self.makeRetinaNSImage(from: $0) }
                 let ok = NSWorkspace.shared.setIcon(iconImage, forFile: path, options: [])
-                continuation.resume(returning: ok)
+                if !ok { _ = previous.restore() }
+                continuation.resume(returning: ok ? previous : nil)
             }
         }
     }

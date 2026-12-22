@@ -271,12 +271,20 @@ public struct StampFileResult: Identifiable, Sendable {
     public let url: URL
     public let succeeded: Bool
     public let errorDescription: String?
+    /// Ícono que tenía el elemento antes de la operación (para `IconCompositor.undoBatch`).
+    public let previousIcon: IconSnapshot?
 
-    public init(url: URL, succeeded: Bool, errorDescription: String? = nil) {
+    public init(
+        url: URL,
+        succeeded: Bool,
+        errorDescription: String? = nil,
+        previousIcon: IconSnapshot? = nil
+    ) {
         self.id = UUID()
         self.url = url
         self.succeeded = succeeded
         self.errorDescription = errorDescription
+        self.previousIcon = previousIcon
     }
 }
 

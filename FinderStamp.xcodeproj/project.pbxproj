@@ -11,6 +11,7 @@
 		17D2F7F2D39BE66466944E0C /* IconCompositorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B58CB670615C59D7D5F39973 /* IconCompositorTests.swift */; };
 		1AFB955977B9D71DC9C98472 /* sticker-pendiente.png in Resources */ = {isa = PBXBuildFile; fileRef = D50B6A9E83D628BE219D54DC /* sticker-pendiente.png */; };
 		2361A9835B1F3356CABA39C4 /* FinderSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C07574C8FC150153BF3444 /* FinderSync.swift */; };
+		3487880DB19FC785D8813249 /* IconSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0601E63010FA9C1B7B264C /* IconSnapshot.swift */; };
 		367D0850C37818F61A9628D8 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4E986CC6CB9A9E8B0DC84AEB /* AppKit.framework */; };
 		38B173A6333DE3633C64A74B /* StampStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 585821F9F59FD56432B20650 /* StampStudioView.swift */; };
 		3BFE650D6696F76978482CB8 /* FinderStampCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9FCD39EB668DD0589AE5FD6F /* FinderStampCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -130,6 +131,7 @@
 		4E986CC6CB9A9E8B0DC84AEB /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
 		4FA2798362F61463C1D4A719 /* SVGRasterizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGRasterizer.swift; sourceTree = "<group>"; };
 		585821F9F59FD56432B20650 /* StampStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StampStudioView.swift; sourceTree = "<group>"; };
+		5B0601E63010FA9C1B7B264C /* IconSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconSnapshot.swift; sourceTree = "<group>"; };
 		5B0D6D22C61767A0E5153B37 /* FinderStampFinderSync.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinderStampFinderSync.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		73A79F546A5A28B1845CF15C /* app-icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "app-icon.png"; sourceTree = "<group>"; };
 		75CB3A22F506EF693D5E5035 /* sticker-final4k.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sticker-final4k.png"; sourceTree = "<group>"; };
@@ -380,6 +382,7 @@
 			isa = PBXGroup;
 			children = (
 				3C768650BAC443E724CEC7CE /* IconCompositor.swift */,
+				5B0601E63010FA9C1B7B264C /* IconSnapshot.swift */,
 				4FA2798362F61463C1D4A719 /* SVGRasterizer.swift */,
 			);
 			path = Engine;
@@ -565,6 +568,7 @@
 				D8570AAC42B4BE360FAFB8DF /* AppGroupConfig.swift in Sources */,
 				BF4B3E46C8C7C7BD6793A9BE /* FinderSelectionReader.swift in Sources */,
 				E63D768A142D8D73C0F72000 /* IconCompositor.swift in Sources */,
+				3487880DB19FC785D8813249 /* IconSnapshot.swift in Sources */,
 				D8A9A46C1B7EC466A1BEE437 /* SVGRasterizer.swift in Sources */,
 				A07EA1676B2889193D933220 /* StickerLibraryStore.swift in Sources */,
 				FD1462E979AA3C64C38C575C /* StickerModels.swift in Sources */,
